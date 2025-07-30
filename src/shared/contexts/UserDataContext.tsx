@@ -1,10 +1,10 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import { useAuth } from './AuthContext'
-import { subscribeToUserData, updateUserData, getUserDataByEmail, UserData } from '../services/userDataService'
+import { subscribeToUserData, getUserDataByEmail, UserData } from '../services/userDataService'
 import { 
   subscribeToUserRealTimeUpdates, 
   updateUserDataWithSync, 
-  unsubscribeFromUserRealTimeUpdates,
+
   RealTimeSyncCallbacks 
 } from '../services/realTimeSyncService'
 
@@ -109,10 +109,10 @@ export const UserDataProvider: React.FC<UserDataProviderProps> = ({ children }) 
         setStudent(convertUserDataToStudent(userData))
         setLoading(false)
       },
-      onAdmissionStatusChange: (email, status) => {
+      onAdmissionStatusChange: (status) => {
         setStudent(prev => ({ ...prev, admissionStatus: status as any }))
       },
-      onChangeRequestUpdate: (email, requestData) => {
+      onChangeRequestUpdate: (requestData) => {
         // Handle change request updates if needed
         console.log('Change request update:', requestData)
       }

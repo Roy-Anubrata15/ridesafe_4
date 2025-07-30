@@ -139,7 +139,8 @@ export const cleanupUnverifiedUsers = async (email: string): Promise<void> => {
 // Mark user as verified
 export const markUserAsVerified = async (uid: string, role: string): Promise<void> => {
   try {
-    const userRef = doc(db, 'users', uid);
+    const docId = `${uid}_${role}`;
+    const userRef = doc(db, 'users', docId);
     await updateDoc(userRef, {
       emailVerified: true
     });

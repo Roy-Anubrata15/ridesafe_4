@@ -3,22 +3,10 @@ import { FileText, Plus, X, Clock, CheckCircle, XCircle } from 'lucide-react'
 import { useUserData } from '../../../../shared/contexts/UserDataContext'
 import { useAuth } from '../../../../shared/contexts/AuthContext'
 import { submitChangeRequest, getChangeRequests } from '../../../../features/admin/services/admissionService'
+import { ChangeRequest } from '../../../../features/admin/types/admin'
 import { Button, Card, CardHeader, CardTitle, CardContent, Input } from '../../../../shared/components/ui'
 import toast from 'react-hot-toast'
 import { subscribeToUserRealTimeUpdates, RealTimeSyncCallbacks } from '../../../../shared/services/realTimeSyncService'
-
-interface ChangeRequest {
-  id: string
-  userEmail: string
-  field: string
-  currentValue: string
-  newValue: string
-  reason: string
-  status: 'pending' | 'approved' | 'rejected'
-  requestDate: Date
-  reviewedAt?: Date
-  adminResponse?: string
-}
 
 export const ChangeRequestTab: React.FC = () => {
   const { student } = useUserData()

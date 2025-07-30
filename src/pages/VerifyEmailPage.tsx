@@ -6,7 +6,6 @@ import { markUserAsVerified, getUserDocumentsByEmail } from '../shared/services/
 import toast from 'react-hot-toast'
 
 const VerifyEmailPage = () => {
-
   const [resendLoading, setResendLoading] = useState(false)
   const [countdown, setCountdown] = useState(0)
   const { currentUser, sendVerificationEmail, verifyEmail } = useAuth()

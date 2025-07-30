@@ -48,5 +48,32 @@ service cloud.firestore {
       // Only admins can update requests (approve/reject)
       allow write: if isAdmin();
     }
+    
+    // Schools - only admins can manage
+    match /schools/{schoolId} {
+      allow read, write: if isAdmin();
+    }
+    
+    // Drivers - only admins can manage
+    match /drivers/{driverId} {
+      allow read, write: if isAdmin();
+    }
+    
+    // Driver schedules - only admins can manage
+    match /driverSchedules/{scheduleId} {
+      allow read, write: if isAdmin();
+    }
+    
+    // School students - admins can manage all, users can read their own
+    match /schoolStudents/{studentId} {
+      allow read: if request.auth != null && 
+        (resource.data.userEmail == request.auth.token.email || isAdmin());
+      allow write: if isAdmin();
+    }
+    
+    // Sync events - only admins can read/write
+    match /syncEvents/{eventId} {
+      allow read, write: if isAdmin();
+    }
   }
 } 

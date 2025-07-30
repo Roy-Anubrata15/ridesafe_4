@@ -4,11 +4,11 @@ import {
   where, 
   getDocs, 
   doc, 
-  updateDoc, 
+ 
   onSnapshot,
   writeBatch,
   serverTimestamp,
-  DocumentData,
+
   limit,
   orderBy
 } from 'firebase/firestore'
@@ -24,6 +24,13 @@ export type SyncEventType =
   | 'change_request_rejected'
   | 'payment_status_updated'
   | 'admin_action_performed'
+  | 'school_created'
+  | 'school_updated'
+  | 'school_deleted'
+  | 'driver_created'
+  | 'driver_updated'
+  | 'driver_deleted'
+  | 'school_student_updated'
 
 export interface SyncEvent {
   type: SyncEventType
@@ -40,6 +47,9 @@ export interface RealTimeSyncCallbacks {
   onChangeRequestUpdate?: (email: string, requestData: any) => void
   onPaymentUpdate?: (email: string, paymentData: any) => void
   onAdminAction?: (actionData: any) => void
+  onSchoolUpdate?: (schoolData: any) => void
+  onDriverUpdate?: (driverData: any) => void
+  onSchoolStudentUpdate?: (studentData: any) => void
 }
 
 // Global listeners to prevent multiple subscriptions
@@ -71,6 +81,10 @@ export const subscribeToUserRealTimeUpdates = (
       const data = doc.data()
       const userData: UserData = {
         uid: data.uid || doc.id,
+        email: data.email || '',
+        role: data.role || '',
+        emailVerified: data.emailVerified || false,
+        admissionStatus: data.admissionStatus || 'none',
         ...data,
         createdAt: data.createdAt?.toDate(),
         updatedAt: data.updatedAt?.toDate()

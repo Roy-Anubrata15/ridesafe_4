@@ -8,7 +8,9 @@ import {
   onAuthStateChanged,
   sendPasswordResetEmail,
   sendEmailVerification,
-  applyActionCode
+
+  applyActionCode,
+
 } from 'firebase/auth';
 import { auth } from '../firebase/config';
 

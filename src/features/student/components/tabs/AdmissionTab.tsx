@@ -1,9 +1,11 @@
-import React, { useState } from 'react'
-import { FileText, Plus, X } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { FileText, Plus, X, Building2 } from 'lucide-react'
 import { useUserData } from '../../../../shared/contexts/UserDataContext'
 import { useAuth } from '../../../../shared/contexts/AuthContext'
 import { submitAdmissionForm } from '../../../../features/admin/services/admissionService'
 import { Button, Card, CardHeader, CardTitle, CardContent, Input } from '../../../../shared/components/ui'
+import { School } from '../../../../features/admin/types/admin'
+import { getEnabledSchools, subscribeToEnabledSchools } from '../../../../features/admin/services/schoolService'
 import toast from 'react-hot-toast'
 
 export const AdmissionTab: React.FC = () => {
@@ -11,6 +13,8 @@ export const AdmissionTab: React.FC = () => {
   const { currentUser } = useAuth()
   const [showAdmissionForm, setShowAdmissionForm] = useState(false)
   const [isSubmittingAdmission, setIsSubmittingAdmission] = useState(false)
+  const [schools, setSchools] = useState<School[]>([])
+  const [loadingSchools, setLoadingSchools] = useState(true)
   const [admissionForm, setAdmissionForm] = useState({
     userEmail: currentUser?.email || '',
     studentName: '',
@@ -19,6 +23,7 @@ export const AdmissionTab: React.FC = () => {
     guardianPhone: '',
     alternatePhone: '',
     studentClass: '',
+    schoolId: '',
     schoolName: '',
     pickupLocation: '',
     dropLocation: '',
@@ -26,6 +31,34 @@ export const AdmissionTab: React.FC = () => {
     medicalConditions: '',
     specialRequirements: ''
   })
+
+  // Load available schools
+  useEffect(() => {
+    loadSchools()
+  }, [])
+
+  const loadSchools = async () => {
+    setLoadingSchools(true)
+    try {
+      // Get enabled schools from the database
+      const enabledSchools = await getEnabledSchools()
+      setSchools(enabledSchools)
+    } catch (error) {
+      console.error('Error loading schools:', error)
+      toast.error('Failed to load schools')
+    } finally {
+      setLoadingSchools(false)
+    }
+  }
+
+  // Set up real-time subscription to enabled schools
+  useEffect(() => {
+    const unsubscribe = subscribeToEnabledSchools((updatedSchools) => {
+      setSchools(updatedSchools)
+    })
+    
+    return () => unsubscribe()
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -230,14 +263,31 @@ export const AdmissionTab: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">School Name *</label>
-                  <Input
-                    type="text"
-                    required
-                    value={admissionForm.schoolName}
-                    onChange={(e) => handleInputChange('schoolName', e.target.value)}
-                    placeholder="Enter school name"
-                  />
+                  <label className="block text-sm font-medium text-gray-700 mb-2">School *</label>
+                  {loadingSchools ? (
+                    <div className="flex items-center space-x-2">
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                      <span className="text-sm text-gray-500">Loading schools...</span>
+                    </div>
+                  ) : (
+                    <select
+                      required
+                      value={admissionForm.schoolId}
+                      onChange={(e) => {
+                        const selectedSchool = schools.find(school => school.id === e.target.value)
+                        handleInputChange('schoolId', e.target.value)
+                        handleInputChange('schoolName', selectedSchool?.name || '')
+                      }}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    >
+                      <option value="">Select School</option>
+                      {schools.filter(school => school.isActive).map(school => (
+                        <option key={school.id} value={school.id}>
+                          {school.name} - {school.address}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Emergency Contact</label>

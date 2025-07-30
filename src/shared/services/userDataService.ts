@@ -6,7 +6,7 @@ import {
   doc, 
   updateDoc, 
   onSnapshot,
-  DocumentData,
+
   limit
 } from 'firebase/firestore'
 import { db } from './firebase/config'
@@ -81,6 +81,10 @@ export const subscribeToUserData = (email: string, callback: (userData: UserData
       const data = doc.data()
       const userData: UserData = {
         uid: data.uid || doc.id, // Use data.uid if available, otherwise doc.id
+        email: data.email || '',
+        role: data.role || '',
+        emailVerified: data.emailVerified || false,
+        admissionStatus: data.admissionStatus || 'none',
         ...data,
         createdAt: data.createdAt?.toDate(),
         updatedAt: data.updatedAt?.toDate()

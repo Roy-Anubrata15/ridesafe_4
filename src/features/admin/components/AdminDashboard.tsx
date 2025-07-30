@@ -9,7 +9,8 @@ import {
   Trash2, 
   Eye, 
   MessageSquare,
-  LogOut
+  LogOut,
+  Building2
 } from 'lucide-react'
 import { useAuth } from '../../../shared/contexts/AuthContext'
 import { useNavigate } from 'react-router-dom'
@@ -27,11 +28,13 @@ import {
 } from '../services/admissionService'
 import { 
   subscribeToAdminRealTimeUpdates, 
-  unsubscribeFromAdminRealTimeUpdates,
+
   RealTimeSyncCallbacks 
 } from '../../../shared/services/realTimeSyncService'
-import { AdmissionForm, ChangeRequest, AdminStats } from '../types/admin'
+import { AdmissionForm, ChangeRequest, AdminStats, School } from '../types/admin'
 import { Button, Card, CardHeader, CardTitle, CardContent, Modal, Input } from '../../../shared/components/ui'
+import { SchoolManagement } from './SchoolManagement'
+import { SchoolStudentsManagement } from './SchoolStudentsManagement'
 import toast from 'react-hot-toast'
 
 const AdminDashboard = () => {
@@ -50,11 +53,14 @@ const AdminDashboard = () => {
     approvedAdmissions: 0,
     rejectedAdmissions: 0,
     pendingChangeRequests: 0,
-    totalRevenue: 0
+    totalRevenue: 0,
+    totalSchools: 0,
+    totalDrivers: 0
   })
   
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState('overview')
+  const [selectedSchool, setSelectedSchool] = useState<School | null>(null)
   const [selectedForm, setSelectedForm] = useState<AdmissionForm | null>(null)
   const [selectedRequest, setSelectedRequest] = useState<ChangeRequest | null>(null)
   const [showFormModal, setShowFormModal] = useState(false)
@@ -462,6 +468,8 @@ const AdminDashboard = () => {
               { id: 'overview', label: 'Overview' },
               { id: 'admissions', label: `Admissions (${adminStats.pendingAdmissions})` },
               { id: 'change-requests', label: `Requests (${adminStats.pendingChangeRequests})` },
+              { id: 'schools', label: 'Schools' },
+              { id: 'school-students', label: 'School Students' },
               { id: 'admin-codes', label: 'Admin Codes' }
             ].map((tab) => (
               <button
@@ -507,6 +515,14 @@ const AdminDashboard = () => {
                   <Button
                     variant="outline"
                     fullWidth
+                    onClick={() => setActiveTab('schools')}
+                    icon={<Building2 className="w-4 h-4" />}
+                  >
+                    Manage Schools
+                  </Button>
+                  <Button
+                    variant="outline"
+                    fullWidth
                     onClick={() => setActiveTab('admin-codes')}
                     icon={<Settings className="w-4 h-4" />}
                   >
@@ -515,6 +531,20 @@ const AdminDashboard = () => {
                 </CardContent>
               </Card>
             </div>
+          )}
+
+          {activeTab === 'schools' && (
+            <SchoolManagement 
+              onSchoolSelect={setSelectedSchool} 
+              onViewStudents={(school) => {
+                setSelectedSchool(school)
+                setActiveTab('school-students')
+              }}
+            />
+          )}
+
+          {activeTab === 'school-students' && (
+            <SchoolStudentsManagement selectedSchool={selectedSchool} />
           )}
 
           {activeTab === 'admissions' && (
@@ -905,7 +935,7 @@ const AdminDashboard = () => {
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-600">Current Value</label>
-                <p className="text-sm text-red-600 line-through">{selectedRequest.oldValue}</p>
+                <p className="text-sm text-red-600 line-through">{selectedRequest.currentValue}</p>
               </div>
               <div>
                 <label className="text-sm font-medium text-gray-600">Requested Value</label>

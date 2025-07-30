@@ -5,13 +5,13 @@ import { getAnalytics } from 'firebase/analytics';
 
 // Your Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyDg5rY_D9FuJiyzPkMqmFso3aSEzqWenHU",
-  authDomain: "ridesafe-8589d.firebaseapp.com",
-  projectId: "ridesafe-8589d",
-  storageBucket: "ridesafe-8589d.firebasestorage.app",
-  messagingSenderId: "750584383960",
-  appId: "1:750584383960:web:55db86865fa353b0748aad",
-  measurementId: "G-YMT51B2PJP"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'default-api-key',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'default-auth-domain',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'default-project-id',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'default-storage-bucket',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || 'default-sender-id',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || 'default-app-id',
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || 'default-measurement-id'
 };
 
 // Initialize Firebase
@@ -20,6 +20,17 @@ const app = initializeApp(firebaseConfig);
 // Initialize Firebase services
 export const auth = getAuth(app);
 export const db = getFirestore(app);
-export const analytics = getAnalytics(app);
+
+// Only initialize analytics if measurementId is provided
+let analytics;
+try {
+  if (firebaseConfig.measurementId && firebaseConfig.measurementId !== 'default-measurement-id') {
+    analytics = getAnalytics(app);
+  }
+} catch (error) {
+  console.warn('Analytics initialization failed:', error);
+}
+
+export { analytics };
 
 export default app; 

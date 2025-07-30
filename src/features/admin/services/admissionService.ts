@@ -3,13 +3,12 @@ import {
   query, 
   where, 
   getDocs, 
-  doc, 
-  updateDoc, 
+   
   addDoc, 
   serverTimestamp, 
   orderBy,
   onSnapshot,
-  writeBatch,
+
   limit
 } from 'firebase/firestore'
 import { db } from '../../../shared/services/firebase/config'
@@ -33,6 +32,27 @@ export const getAdmissionForms = async (): Promise<AdmissionForm[]> => {
     })) as AdmissionForm[]
   } catch (error) {
     console.error('Error fetching admission forms:', error)
+    throw error
+  }
+}
+
+export const getAdmissionFormsByEmail = async (email: string): Promise<AdmissionForm[]> => {
+  try {
+    const admissionFormsRef = collection(db, 'admissionForms')
+    const q = query(
+      admissionFormsRef, 
+      where('userEmail', '==', email),
+      orderBy('submittedAt', 'desc')
+    )
+    const querySnapshot = await getDocs(q)
+    return querySnapshot.docs.map(doc => ({ 
+      id: doc.id, 
+      ...doc.data(),
+      submittedAt: doc.data().submittedAt?.toDate() || new Date(),
+      reviewedAt: doc.data().reviewedAt?.toDate()
+    })) as AdmissionForm[]
+  } catch (error) {
+    console.error('Error fetching admission forms by email:', error)
     throw error
   }
 }
