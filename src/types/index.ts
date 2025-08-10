@@ -8,6 +8,22 @@ export interface User {
   createdAt: Date;
 }
 
+// Location Types
+export interface Location {
+  lat: number;
+  lng: number;
+  address?: string;
+  addressDetails?: {
+    house_number?: string;
+    road?: string;
+    suburb?: string;
+    city?: string;
+    state?: string;
+    postcode?: string;
+    country?: string;
+  };
+}
+
 // Student Types
 export interface Student {
   id: string;
@@ -16,7 +32,15 @@ export interface Student {
   school: string;
   parentId: string;
   pickupAddress: string;
-  status: 'pending' | 'approved' | 'rejected';
+  pickupLocation?: Location | string; // Can be either Location object or string
+  dropLocation?: Location | string;   // Can be either Location object or string
+  guardianName: string;
+  guardianPhone: string;
+  guardianEmail: string;
+  alternatePhone?: string;
+  emergencyContact?: string;
+  admissionStatus: 'none' | 'pending' | 'approved' | 'rejected';
+  status: 'active' | 'inactive';
   createdAt: Date;
 }
 
@@ -29,6 +53,7 @@ export interface Driver {
   vehicleNumber: string;
   experience: string;
   status: 'active' | 'inactive';
+  currentLocation?: Location; // Added for real-time tracking
   createdAt: Date;
 }
 
@@ -41,6 +66,51 @@ export interface Admin {
   adminCode: string;
   status: 'active' | 'inactive';
   createdAt: Date;
+}
+
+// Map-specific Types
+export interface School {
+  id: string;
+  name: string;
+  address: string;
+  location: Location;
+  phoneNumber?: string;
+  email?: string;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface BusRoute {
+  id: string;
+  name: string;
+  schoolId: string;
+  driverId?: string;
+  studentIds: string[];
+  routePolyline?: string; // Encoded polyline for route display
+  stops: Location[];
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface Bus {
+  id: string;
+  routeId: string;
+  driverId: string;
+  vehicleNumber: string;
+  currentLocation: Location;
+  status: 'active' | 'inactive' | 'maintenance';
+  lastUpdated: Date;
+  createdAt: Date;
+}
+
+export interface Attendance {
+  id: string;
+  studentId: string;
+  date: string; // YYYY-MM-DD format
+  status: 'going' | 'not_going';
+  updatedAt: Date;
 }
 
 // Form Data Types

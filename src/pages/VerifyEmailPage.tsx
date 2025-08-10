@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Mail, CheckCircle, RefreshCw } from 'lucide-react'
-import { useAuth } from '../shared/contexts/AuthContext'
+import { useAuth } from '../contexts/AuthContext'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { markUserAsVerified, getUserDocumentsByEmail } from '../shared/services/authService'
 import toast from 'react-hot-toast'

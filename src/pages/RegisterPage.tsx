@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Bus, User, Shield, Eye, EyeOff, Car } from 'lucide-react'
-import { useAuth } from '../shared/contexts/AuthContext'
+import { useAuth } from '../contexts/AuthContext'
 import { createUserDocument, checkEmailExistsForRole, cleanupUnverifiedUsers } from '../shared/services/authService'
 import { validateAdminCode, markAdminCodeAsUsed } from '../services/adminService'
 import { useNavigate } from 'react-router-dom'

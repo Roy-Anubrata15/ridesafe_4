@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react'
-import { FileText, Plus, X, Building2 } from 'lucide-react'
-import { useUserData } from '../../../../shared/contexts/UserDataContext'
-import { useAuth } from '../../../../shared/contexts/AuthContext'
+import { FileText, Plus, X, MapPin } from 'lucide-react'
+import { useUserData } from '../../../../contexts/UserDataContext'
+import { useAuth } from '../../../../contexts/AuthContext'
 import { submitAdmissionForm } from '../../../../features/admin/services/admissionService'
 import { Button, Card, CardHeader, CardTitle, CardContent, Input } from '../../../../shared/components/ui'
 import { School } from '../../../../features/admin/types/admin'
 import { getEnabledSchools, subscribeToEnabledSchools } from '../../../../features/admin/services/schoolService'
+import { EnhancedLocationPicker } from '../../../../shared/components/EnhancedLocationPicker'
+import { LocationMapPreview } from '../../../../shared/components/LocationMapPreview'
+import { Location } from '../../../../types'
 import toast from 'react-hot-toast'
 
 export const AdmissionTab: React.FC = () => {
@@ -31,6 +34,10 @@ export const AdmissionTab: React.FC = () => {
     medicalConditions: '',
     specialRequirements: ''
   })
+
+  // Store coordinates for pickup and drop locations
+  const [pickupCoordinates, setPickupCoordinates] = useState<Location | null>(null)
+  const [dropCoordinates, setDropCoordinates] = useState<Location | null>(null)
 
   // Load available schools
   useEffect(() => {
@@ -65,7 +72,14 @@ export const AdmissionTab: React.FC = () => {
     setIsSubmittingAdmission(true)
     
     try {
-      await submitAdmissionForm(admissionForm)
+      // Include coordinates in the form data
+      const formDataWithCoordinates = {
+        ...admissionForm,
+        pickupCoordinates: pickupCoordinates || undefined,
+        dropCoordinates: dropCoordinates || undefined
+      }
+      
+      await submitAdmissionForm(formDataWithCoordinates)
       updateStudent({ admissionStatus: 'pending' })
       setShowAdmissionForm(false)
       toast.success('Admission form submitted successfully!')
@@ -80,8 +94,18 @@ export const AdmissionTab: React.FC = () => {
     setAdmissionForm(prev => ({ ...prev, [field]: value }))
   }
 
+  const handleLocationChange = (field: 'pickupLocation' | 'dropLocation', location: string, coordinates?: Location) => {
+    setAdmissionForm(prev => ({ ...prev, [field]: location }))
+    
+    if (field === 'pickupLocation') {
+      setPickupCoordinates(coordinates || null)
+    } else {
+      setDropCoordinates(coordinates || null)
+    }
+  }
+
   // Show admission status if already applied
-  if (student.admissionStatus === 'pending' || student.admissionStatus === 'approved' || student.admissionStatus === 'rejected') {
+  if (student?.admissionStatus === 'pending' || student?.admissionStatus === 'approved' || student?.admissionStatus === 'rejected') {
     return (
       <div className="space-y-4 sm:space-y-6">
         <Card>
@@ -93,18 +117,25 @@ export const AdmissionTab: React.FC = () => {
               <div className="bg-gray-50 rounded-lg p-6">
                 <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-gray-900 mb-2">
-                  {student.admissionStatus === 'pending' ? 'Application Under Review' :
-                   student.admissionStatus === 'approved' ? 'Application Approved' : 'Application Rejected'}
+                  {student?.admissionStatus === 'pending' ? 'Application Under Review' :
+                   student?.admissionStatus === 'approved' ? 'Application Approved' : 'Application Rejected'}
                 </h3>
+                {student?.applicationNumber && (
+                  <div className="mb-4">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-mono bg-blue-100 text-blue-800">
+                      Application #: {student.applicationNumber}
+                    </span>
+                  </div>
+                )}
                 <p className="text-gray-600 mb-4">
-                  {student.admissionStatus === 'pending' 
+                  {student?.admissionStatus === 'pending' 
                     ? 'Your admission application is currently being reviewed by our admin team.'
-                    : student.admissionStatus === 'approved'
+                    : student?.admissionStatus === 'approved'
                     ? 'Your admission has been approved! You can now access all features.'
                     : 'Your admission application was rejected. Please review and reapply.'
                   }
                 </p>
-                {student.admissionStatus === 'rejected' && (
+                {student?.admissionStatus === 'rejected' && (
                   <Button 
                     onClick={() => {
                       updateStudent({ admissionStatus: 'none' })
@@ -333,26 +364,55 @@ export const AdmissionTab: React.FC = () => {
               <h3 className="text-lg font-medium text-gray-900 mb-4">Location Information</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Pickup Location *</label>
-                  <Input
-                    type="text"
-                    required
+                  <EnhancedLocationPicker
                     value={admissionForm.pickupLocation}
-                    onChange={(e) => handleInputChange('pickupLocation', e.target.value)}
-                    placeholder="Enter pickup address"
+                    onChange={(location, coordinates) => handleLocationChange('pickupLocation', location, coordinates)}
+                    placeholder="Search for pickup location..."
+                    label="Pickup Location"
+                    required
+                    onSave={async (location, coordinates) => {
+                      // Save pickup location to backend
+                      console.log('Saving pickup location:', location, coordinates)
+                    }}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Drop Location *</label>
-                  <Input
-                    type="text"
-                    required
+                  <EnhancedLocationPicker
                     value={admissionForm.dropLocation}
-                    onChange={(e) => handleInputChange('dropLocation', e.target.value)}
-                    placeholder="Enter drop address"
+                    onChange={(location, coordinates) => handleLocationChange('dropLocation', location, coordinates)}
+                    placeholder="Search for drop location..."
+                    label="Drop Location"
+                    required
+                    onSave={async (location, coordinates) => {
+                      // Save drop location to backend
+                      console.log('Saving drop location:', location, coordinates)
+                    }}
                   />
                 </div>
               </div>
+              
+              {/* Location Tips */}
+              <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <div className="flex items-start">
+                  <MapPin className="h-5 w-5 text-blue-600 mt-0.5 mr-3 flex-shrink-0" />
+                  <div>
+                    <h4 className="text-sm font-medium text-blue-900 mb-1">Location Selection Tips</h4>
+                    <ul className="text-xs text-blue-800 space-y-1">
+                      <li>• Start typing to search for real locations in India</li>
+                      <li>• Select from the dropdown suggestions for accurate coordinates</li>
+                      <li>• Pickup location should be where the bus will collect your child</li>
+                      <li>• Drop location should be where the bus will drop your child</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              {/* Map Preview */}
+              <LocationMapPreview
+                pickupLocation={pickupCoordinates}
+                dropLocation={dropCoordinates}
+                className="mt-4"
+              />
             </div>
 
             {/* Form Actions */}

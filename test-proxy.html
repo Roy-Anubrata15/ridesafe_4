@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proxy Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test { margin: 10px 0; padding: 10px; border: 1px solid #ccc; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        button { padding: 10px 20px; margin: 5px; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Proxy Connectivity Test</h1>
+    <p>This page tests if your mobile device can reach the geocoding proxy server.</p>
+    
+    <div class="test">
+        <h3>Test 1: Basic Proxy Connection</h3>
+        <button onclick="testProxy()">Test Proxy Connection</button>
+        <div id="proxy-result"></div>
+    </div>
+    
+    <div class="test">
+        <h3>Test 2: Geocoding API</h3>
+        <button onclick="testGeocoding()">Test Geocoding</button>
+        <div id="geocode-result"></div>
+    </div>
+    
+    <div class="test">
+        <h3>Test 3: Reverse Geocoding</h3>
+        <button onclick="testReverseGeocoding()">Test Reverse Geocoding</button>
+        <div id="reverse-result"></div>
+    </div>
+
+    <script>
+        const PROXY_URL = 'http://192.168.0.102:5001';
+        
+        async function testProxy() {
+            const resultDiv = document.getElementById('proxy-result');
+            resultDiv.innerHTML = 'Testing...';
+            
+            try {
+                const response = await fetch(`${PROXY_URL}/api/test`);
+                const data = await response.json();
+                resultDiv.innerHTML = `<div class="success">✅ Success! Proxy is working.<br>Message: ${data.message}<br>IP: ${data.ip}</div>`;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Failed to connect to proxy.<br>Error: ${error.message}</div>`;
+            }
+        }
+        
+        async function testGeocoding() {
+            const resultDiv = document.getElementById('geocode-result');
+            resultDiv.innerHTML = 'Testing...';
+            
+            try {
+                const response = await fetch(`${PROXY_URL}/api/geocode?address=Kolkata`);
+                const data = await response.json();
+                resultDiv.innerHTML = `<div class="success">✅ Geocoding works!<br>Found ${data.length} results for "Kolkata"</div>`;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Geocoding failed.<br>Error: ${error.message}</div>`;
+            }
+        }
+        
+        async function testReverseGeocoding() {
+            const resultDiv = document.getElementById('reverse-result');
+            resultDiv.innerHTML = 'Testing...';
+            
+            try {
+                const response = await fetch(`${PROXY_URL}/api/reverse-geocode?lat=22.4690176&lon=88.358912`);
+                const data = await response.json();
+                resultDiv.innerHTML = `<div class="success">✅ Reverse geocoding works!<br>Address: ${data.display_name}</div>`;
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Reverse geocoding failed.<br>Error: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html> 

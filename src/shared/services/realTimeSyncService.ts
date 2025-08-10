@@ -12,7 +12,7 @@ import {
   limit,
   orderBy
 } from 'firebase/firestore'
-import { db } from './firebase/config'
+import { db } from '../../firebase/config'
 import { UserData } from './userDataService'
 
 // Event types for real-time synchronization
@@ -239,32 +239,37 @@ export const subscribeToAdminRealTimeUpdates = (
  * Update user data with real-time synchronization
  */
 export const updateUserDataWithSync = async (
-  uid: string, 
-  updates: Partial<UserData>,
-  adminEmail?: string
+  userEmail: string,
+  updates: any
 ): Promise<void> => {
   try {
     const batch = writeBatch(db)
     
-    // Update user document
-    const userRef = doc(db, 'users', uid)
-    batch.update(userRef, {
-      ...updates,
-      updatedAt: serverTimestamp()
-    })
+    // Update user data
+    const usersRef = collection(db, 'users')
+    const userQuery = query(usersRef, where('email', '==', userEmail))
+    const userDocs = await getDocs(userQuery)
+    
+    if (!userDocs.empty) {
+      const userRef = userDocs.docs[0].ref
+      batch.update(userRef, {
+        ...updates,
+        updatedAt: serverTimestamp()
+      })
 
-    // Create sync event for tracking
-    const syncEventRef = doc(collection(db, 'syncEvents'))
-    batch.set(syncEventRef, {
-      type: 'user_data_updated',
-      userId: uid,
-      userEmail: updates.email || '',
-      timestamp: serverTimestamp(),
-      data: updates,
-      adminEmail: adminEmail || null
-    })
+      // Create sync event
+      const syncEventRef = doc(collection(db, 'syncEvents'))
+      batch.set(syncEventRef, {
+        type: 'user_data_updated',
+        userId: userDocs.docs[0].id,
+        userEmail,
+        timestamp: serverTimestamp(),
+        data: updates,
+        adminEmail: updates.updatedBy || 'system'
+      })
 
-    await batch.commit()
+      await batch.commit()
+    }
   } catch (error) {
     console.error('Error updating user data with sync:', error)
     throw error

@@ -1,5 +1,6 @@
 export interface AdmissionForm {
   id: string
+  applicationNumber: string // New field for automatic numbering
   userEmail: string
   studentName: string
   studentClass: string

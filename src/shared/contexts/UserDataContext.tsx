@@ -7,6 +7,7 @@ import {
 
   RealTimeSyncCallbacks 
 } from '../services/realTimeSyncService'
+import toast from 'react-hot-toast'
 
 interface Student {
   id: string
@@ -23,6 +24,7 @@ interface Student {
   admissionDate: Date
   status: 'active' | 'inactive' | 'pending'
   admissionStatus: 'none' | 'pending' | 'approved' | 'rejected'
+  applicationNumber?: string
   emergencyContact?: string
   medicalConditions?: string
   specialRequirements?: string
@@ -67,7 +69,8 @@ export const UserDataProvider: React.FC<UserDataProviderProps> = ({ children }) 
     guardianEmail: '',
     admissionDate: new Date(),
     status: 'pending',
-    admissionStatus: 'none'
+    admissionStatus: 'none',
+    applicationNumber: undefined
   })
   const [loading, setLoading] = useState(true)
 
@@ -88,6 +91,7 @@ export const UserDataProvider: React.FC<UserDataProviderProps> = ({ children }) 
       admissionDate: userData.createdAt || new Date(),
       status: userData.admissionStatus === 'approved' ? 'active' : 'pending',
       admissionStatus: userData.admissionStatus || 'none',
+      applicationNumber: userData.applicationNumber,
       emergencyContact: userData.emergencyContact,
       medicalConditions: userData.medicalConditions,
       specialRequirements: userData.specialRequirements
@@ -106,7 +110,27 @@ export const UserDataProvider: React.FC<UserDataProviderProps> = ({ children }) 
     // Set up real-time sync callbacks
     const syncCallbacks: RealTimeSyncCallbacks = {
       onUserDataUpdate: (userData) => {
-        setStudent(convertUserDataToStudent(userData))
+        const newStudent = convertUserDataToStudent(userData)
+        
+        // Check if monthly fee has changed
+        if (student && student.monthlyAmount !== newStudent.monthlyAmount) {
+          const oldAmount = student.monthlyAmount
+          const newAmount = newStudent.monthlyAmount
+          
+          // Show notification for fee change
+          if (oldAmount && newAmount) {
+            const difference = newAmount - oldAmount
+            const changeType = difference > 0 ? 'increased' : 'decreased'
+            const changeAmount = Math.abs(difference)
+            
+            toast.success(
+              `Your monthly fee has been ${changeType} to ₹${newAmount.toLocaleString()}`,
+              { duration: 5000 }
+            )
+          }
+        }
+        
+        setStudent(newStudent)
         setLoading(false)
       },
       onAdmissionStatusChange: (status) => {
@@ -141,7 +165,8 @@ export const UserDataProvider: React.FC<UserDataProviderProps> = ({ children }) 
           guardianEmail: currentUser.email || '',
           admissionDate: new Date(),
           status: 'pending',
-          admissionStatus: 'none'
+          admissionStatus: 'none',
+          applicationNumber: undefined
         })
       }
       setLoading(false)

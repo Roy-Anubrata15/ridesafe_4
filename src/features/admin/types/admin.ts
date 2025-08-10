@@ -1,5 +1,6 @@
 export interface AdmissionForm {
   id: string
+  applicationNumber: string // New field for automatic numbering
   userEmail: string
   studentName: string
   guardianName: string
@@ -11,6 +12,16 @@ export interface AdmissionForm {
   schoolName: string // Keep for backward compatibility
   pickupLocation: string
   dropLocation: string
+  pickupCoordinates?: {
+    lat: number
+    lng: number
+    address?: string
+  }
+  dropCoordinates?: {
+    lat: number
+    lng: number
+    address?: string
+  }
   emergencyContact?: string
   medicalConditions?: string
   specialRequirements?: string
@@ -109,6 +120,16 @@ export interface SchoolStudent {
   alternatePhone: string
   pickupLocation: string
   dropLocation: string
+  pickupCoordinates?: {
+    lat: number
+    lng: number
+    address?: string
+  }
+  dropCoordinates?: {
+    lat: number
+    lng: number
+    address?: string
+  }
   monthlyAmount: number
   admissionStatus: 'pending' | 'approved' | 'rejected'
   admissionDate: Date

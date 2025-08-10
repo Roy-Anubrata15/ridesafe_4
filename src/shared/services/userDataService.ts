@@ -17,6 +17,7 @@ export interface UserData {
   role: string
   emailVerified: boolean
   admissionStatus: 'none' | 'pending' | 'approved' | 'rejected'
+  applicationNumber?: string
   studentName?: string
   studentClass?: string
   schoolName?: string

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useAuth } from '../../../shared/contexts/AuthContext'
-import { useUserData } from '../../../shared/contexts/UserDataContext'
+import { useAuth } from '../../../contexts/AuthContext'
+import { useUserData } from '../../../contexts/UserDataContext'
 import { useNavigate } from 'react-router-dom'
 import { HeroSection } from './HeroSection'
 import { TabNavigation } from './TabNavigation'
@@ -60,9 +60,20 @@ const UserDashboard = () => {
     )
   }
 
+  if (!student) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Student data not found</h2>
+          <p className="text-gray-600">Please contact support if this issue persists.</p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
-      <RealTimeNotification />
+      {student && <RealTimeNotification />}
       <HeroSection 
         student={student} 
         onLogout={handleLogout}

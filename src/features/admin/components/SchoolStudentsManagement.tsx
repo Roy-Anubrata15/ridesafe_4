@@ -2,20 +2,17 @@ import React, { useState, useEffect } from 'react'
 import { 
   Users, 
   Search, 
-  Filter, 
   Edit, 
-  Eye, 
   Phone, 
   Mail, 
   MapPin,
   Calendar,
-  GraduationCap,
   DollarSign,
   Building2,
   FileText
 } from 'lucide-react'
-import { Button, Card, CardHeader, CardTitle, CardContent, Modal, Input } from '../../../shared/components/ui'
-import { SchoolStudent, School, SearchFilters, AdmissionForm } from '../types/admin'
+import { Button, Card, CardContent, Modal, Input } from '../../../shared/components/ui'
+import { SchoolStudent, School, AdmissionForm } from '../types/admin'
 import { 
   getStudentsBySchool, 
   updateStudentDetails, 

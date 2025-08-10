@@ -10,7 +10,8 @@ import {
   MapPin,
   Calendar,
   Search,
-  Filter
+
+  RefreshCw
 } from 'lucide-react'
 import { Button, Card, CardHeader, CardTitle, CardContent, Modal, Input } from '../../../shared/components/ui'
 import { School } from '../types/admin'
@@ -20,7 +21,8 @@ import {
   updateSchool, 
   deleteSchool, 
   toggleSchoolStatus,
-  subscribeToSchools 
+  subscribeToSchools,
+  calculateAndUpdateAllSchoolStudentCounts
 } from '../services/schoolService'
 import toast from 'react-hot-toast'
 
@@ -56,6 +58,10 @@ export const SchoolManagement: React.FC<SchoolManagementProps> = ({ onSchoolSele
   const loadSchools = async () => {
     setLoading(true)
     try {
+      // First, calculate and update all school student counts
+      await calculateAndUpdateAllSchoolStudentCounts()
+      
+      // Then load the updated schools
       const realSchools = await getAllSchools()
       setSchools(realSchools)
     } catch (error) {
@@ -130,6 +136,8 @@ export const SchoolManagement: React.FC<SchoolManagementProps> = ({ onSchoolSele
     try {
       // Delete school using service
       await deleteSchool(schoolId)
+      // Refresh student counts after deletion
+      await calculateAndUpdateAllSchoolStudentCounts()
       toast.success('School deleted successfully!')
     } catch (error) {
       console.error('Error deleting school:', error)
@@ -173,6 +181,19 @@ export const SchoolManagement: React.FC<SchoolManagementProps> = ({ onSchoolSele
     }
   }
 
+  const handleRefreshStudentCounts = async () => {
+    try {
+      setLoading(true)
+      await calculateAndUpdateAllSchoolStudentCounts()
+      toast.success('Student counts synchronized successfully!')
+    } catch (error) {
+      console.error('Error refreshing student counts:', error)
+      toast.error('Failed to sync student counts')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const filteredSchools = schools.filter(school => {
     const matchesSearch = school.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          school.address.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -202,9 +223,19 @@ export const SchoolManagement: React.FC<SchoolManagementProps> = ({ onSchoolSele
           <h2 className="text-2xl font-bold text-gray-900">School Management</h2>
           <p className="text-gray-600">Manage schools and their details</p>
         </div>
-        <Button onClick={() => setShowAddModal(true)} icon={<Plus className="w-4 h-4" />}>
-          Add School
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            variant="outline" 
+            onClick={handleRefreshStudentCounts} 
+            icon={<RefreshCw className="w-4 h-4" />}
+            disabled={loading}
+          >
+            {loading ? 'Syncing...' : 'Sync Counts'}
+          </Button>
+          <Button onClick={() => setShowAddModal(true)} icon={<Plus className="w-4 h-4" />}>
+            Add School
+          </Button>
+        </div>
       </div>
 
       {/* Search and Filters */}
@@ -299,8 +330,8 @@ export const SchoolManagement: React.FC<SchoolManagementProps> = ({ onSchoolSele
                   </div>
                 )}
                 <div className="flex items-center space-x-2 text-sm">
-                  <Users className="w-4 h-4 text-gray-400" />
-                  <span className="text-gray-600">{school.totalStudents} students</span>
+                  <Users className="w-4 h-4 text-blue-500" />
+                  <span className="font-semibold text-blue-600">{school.totalStudents} students</span>
                 </div>
                 {school.serviceEstablished && (
                   <div className="flex items-center space-x-2 text-sm">

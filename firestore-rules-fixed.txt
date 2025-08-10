@@ -8,6 +8,20 @@ service cloud.firestore {
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
     
+    // Helper function to check if user is driver
+    function isDriver() {
+      return request.auth != null && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'driver';
+    }
+    
+    // Helper function to check if user is parent
+    function isParent() {
+      return request.auth != null && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'user';
+    }
+    
     // Users collection - allow creation during registration, then restrict access
     match /users/{userId} {
       // Allow creation (for registration)
@@ -74,6 +88,62 @@ service cloud.firestore {
     // Sync events - only admins can read/write
     match /syncEvents/{eventId} {
       allow read, write: if isAdmin();
+    }
+    
+    // Payments - users can create and read their own payments, admins can read all
+    match /payments/{paymentId} {
+      // Users can create their own payments
+      allow create: if request.auth != null && 
+        request.resource.data.userId == request.auth.uid;
+      
+      // Users can read their own payments, admins can read all
+      allow read: if request.auth != null && 
+        (resource.data.userId == request.auth.uid || isAdmin());
+      
+      // Users can update their own payments (for status updates), admins can update all
+      allow update: if request.auth != null && 
+        (resource.data.userId == request.auth.uid || isAdmin());
+    }
+    
+    // NEW MAP-RELATED COLLECTIONS
+    
+    // Bus Routes - admins can manage all, drivers can read their assigned routes
+    match /busRoutes/{routeId} {
+      allow read: if request.auth != null && 
+        (isAdmin() || 
+         (isDriver() && resource.data.driverId == request.auth.uid) ||
+         (isParent() && request.auth.token.email in resource.data.parentEmails));
+      allow write: if isAdmin();
+    }
+    
+    // Buses - admins can manage all, drivers can update their own bus location
+    match /buses/{busId} {
+      allow read: if request.auth != null && 
+        (isAdmin() || 
+         (isDriver() && resource.data.driverId == request.auth.uid) ||
+         (isParent() && resource.data.routeId in get(/databases/$(database)/documents/busRoutes/$(resource.data.routeId)).data.studentIds));
+      allow create, update: if isAdmin();
+      allow update: if isDriver() && 
+        resource.data.driverId == request.auth.uid && 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['currentLocation', 'lastUpdated']);
+    }
+    
+    // Attendance - parents can update their own children's attendance, admins can read all
+    match /attendance/{attendanceId} {
+      allow read: if request.auth != null && 
+        (isAdmin() || 
+         (isParent() && resource.data.studentId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.children));
+      allow create, update: if request.auth != null && 
+        (isAdmin() || 
+         (isParent() && resource.data.studentId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.children));
+    }
+    
+    // Students - parents can read their own children, admins can manage all
+    match /students/{studentId} {
+      allow read: if request.auth != null && 
+        (isAdmin() || 
+         (isParent() && studentId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.children));
+      allow write: if isAdmin();
     }
   }
 } 

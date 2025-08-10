@@ -8,7 +8,8 @@ import {
   serverTimestamp, 
   orderBy,
   onSnapshot,
-
+  doc, 
+  updateDoc,
   limit
 } from 'firebase/firestore'
 import { db } from '../../../shared/services/firebase/config'
@@ -17,6 +18,38 @@ import {
   updateAdmissionStatusWithSync, 
   updateChangeRequestWithSync 
 } from '../../../shared/services/realTimeSyncService'
+
+// Generate application number
+const generateApplicationNumber = async (): Promise<string> => {
+  try {
+    // Get the latest application number
+    const admissionFormsRef = collection(db, 'admissionForms')
+    const latestQuery = query(
+      admissionFormsRef,
+      orderBy('applicationNumber', 'desc'),
+      limit(1)
+    )
+    
+    const latestDocs = await getDocs(latestQuery)
+    
+    if (latestDocs.empty) {
+      // First application
+      return 'APP-001'
+    }
+    
+    const latestNumber = latestDocs.docs[0].data().applicationNumber
+    const currentNumber = parseInt(latestNumber.split('-')[1])
+    const nextNumber = currentNumber + 1
+    
+    // Format with leading zeros (e.g., APP-001, APP-002, etc.)
+    return `APP-${nextNumber.toString().padStart(3, '0')}`
+  } catch (error) {
+    console.error('Error generating application number:', error)
+    // Fallback: use timestamp-based number
+    const timestamp = Date.now()
+    return `APP-${timestamp.toString().slice(-6)}`
+  }
+}
 
 // Real Firebase operations for admission forms
 export const getAdmissionForms = async (): Promise<AdmissionForm[]> => {
@@ -74,11 +107,15 @@ export const getAdmissionFormsByStatus = async (status: 'pending' | 'approved' |
   }
 }
 
-export const submitAdmissionForm = async (formData: Omit<AdmissionForm, 'id' | 'submittedAt' | 'status'>): Promise<string> => {
+export const submitAdmissionForm = async (formData: Omit<AdmissionForm, 'id' | 'submittedAt' | 'status' | 'applicationNumber'>): Promise<string> => {
   try {
+    // Generate application number
+    const applicationNumber = await generateApplicationNumber()
+    
     const admissionFormsRef = collection(db, 'admissionForms')
     const docRef = await addDoc(admissionFormsRef, {
       ...formData,
+      applicationNumber,
       status: 'pending',
       submittedAt: serverTimestamp()
     })
@@ -113,6 +150,7 @@ export const approveAdmissionForm = async (
       {
         monthlyAmount,
         adminResponse: adminResponse || 'Approved',
+        applicationNumber: formData.applicationNumber,
         studentName: formData.studentName,
         studentClass: formData.studentClass,
         schoolName: formData.schoolName,
@@ -127,6 +165,16 @@ export const approveAdmissionForm = async (
         specialRequirements: formData.specialRequirements
       }
     )
+    
+    // Update school student count after approval
+    if (formData.schoolId) {
+      try {
+        const { calculateAndUpdateSchoolStudentCount } = await import('./schoolService')
+        await calculateAndUpdateSchoolStudentCount(formData.schoolId)
+      } catch (error) {
+        console.error('Error updating school student count after approval:', error)
+      }
+    }
     
     return true
   } catch (error) {
@@ -156,9 +204,20 @@ export const rejectAdmissionForm = async (
       adminEmail,
       formData.userEmail,
       {
-        adminResponse: rejectionReason
+        adminResponse: rejectionReason,
+        applicationNumber: formData.applicationNumber
       }
     )
+    
+    // Update school student count after rejection (in case it was previously approved)
+    if (formData.schoolId) {
+      try {
+        const { calculateAndUpdateSchoolStudentCount } = await import('./schoolService')
+        await calculateAndUpdateSchoolStudentCount(formData.schoolId)
+      } catch (error) {
+        console.error('Error updating school student count after rejection:', error)
+      }
+    }
     
     return true
   } catch (error) {
@@ -319,7 +378,9 @@ export const getAdminStats = async (): Promise<AdminStats> => {
       pendingChangeRequests: changeRequests.filter(r => r.status === 'pending').length,
       totalRevenue: forms
         .filter(f => f.status === 'approved' && f.monthlyAmount)
-        .reduce((sum, form) => sum + (form.monthlyAmount || 0), 0)
+        .reduce((sum, form) => sum + (form.monthlyAmount || 0), 0),
+      totalSchools: 0, // TODO: Implement schools count
+      totalDrivers: 0  // TODO: Implement drivers count
     }
   } catch (error) {
     console.error('Error fetching admin stats:', error)

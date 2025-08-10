@@ -9,7 +9,7 @@ import {
   FileText, 
   MessageSquare
 } from 'lucide-react'
-import { useAuth } from '../shared/contexts/AuthContext'
+import { useAuth } from '../contexts/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import { getAllAdminCodes, addAdminCode, deactivateAdminCode, deleteAdminCode, initializeAdminCodes } from '../services/adminService'
 import { AdminCode } from '../services/adminService'

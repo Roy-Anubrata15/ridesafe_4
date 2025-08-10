@@ -14,7 +14,7 @@ import {
   FileText
 } from 'lucide-react'
 
-import { useUserData } from '../shared/contexts/UserDataContext'
+import { useUserData } from '../contexts/UserDataContext'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 
@@ -38,22 +38,36 @@ const AccountSettings = () => {
   const [isEditing, setIsEditing] = useState(false)
   const [isRequestingChanges, setIsRequestingChanges] = useState(false)
 
+  // Early return if student is not available
+  if (!student) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading student data...</p>
+        </div>
+      </div>
+    )
+  }
+
   const [editableData, setEditableData] = useState({
-    guardianName: student.guardianName,
-    guardianPhone: student.guardianPhone,
-    alternatePhone: student.alternatePhone || '',
-    guardianEmail: student.guardianEmail
+    guardianName: student?.guardianName || '',
+    guardianPhone: student?.guardianPhone || '',
+    alternatePhone: student?.alternatePhone || '',
+    guardianEmail: student?.guardianEmail || ''
   })
 
   // Sync editableData when student data changes
   useEffect(() => {
-    setEditableData({
-      guardianName: student.guardianName,
-      guardianPhone: student.guardianPhone,
-      alternatePhone: student.alternatePhone || '',
-      guardianEmail: student.guardianEmail
-    })
-  }, [student.guardianName, student.guardianPhone, student.alternatePhone, student.guardianEmail])
+    if (student) {
+      setEditableData({
+        guardianName: student.guardianName || '',
+        guardianPhone: student.guardianPhone || '',
+        alternatePhone: student.alternatePhone || '',
+        guardianEmail: student.guardianEmail || ''
+      })
+    }
+  }, [student?.guardianName, student?.guardianPhone, student?.alternatePhone, student?.guardianEmail])
 
   const [changeRequests, setChangeRequests] = useState<ChangeRequest[]>([
     {
@@ -90,12 +104,14 @@ const AccountSettings = () => {
   }
 
   const handleCancel = () => {
-    setEditableData({
-      guardianName: student.guardianName,
-      guardianPhone: student.guardianPhone,
-      alternatePhone: student.alternatePhone || '',
-      guardianEmail: student.guardianEmail
-    })
+    if (student) {
+      setEditableData({
+        guardianName: student.guardianName || '',
+        guardianPhone: student.guardianPhone || '',
+        alternatePhone: student.alternatePhone || '',
+        guardianEmail: student.guardianEmail || ''
+      })
+    }
     setIsEditing(false)
   }
 

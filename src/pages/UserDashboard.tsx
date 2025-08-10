@@ -11,8 +11,8 @@ import {
   CreditCard,
   Star
 } from 'lucide-react'
-import { useAuth } from '../shared/contexts/AuthContext'
-import { useUserData } from '../shared/contexts/UserDataContext'
+import { useAuth } from '../contexts/AuthContext'
+import { useUserData } from '../contexts/UserDataContext'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 

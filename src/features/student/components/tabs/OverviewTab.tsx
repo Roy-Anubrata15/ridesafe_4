@@ -12,7 +12,7 @@ import {
   FileText,
   Edit3
 } from 'lucide-react'
-import { useUserData } from '../../../../shared/contexts/UserDataContext'
+import { useUserData } from '../../../../contexts/UserDataContext'
 import { Button, Card, CardHeader, CardTitle, CardContent } from '../../../../shared/components/ui'
 
 interface OverviewTabProps {
@@ -21,6 +21,22 @@ interface OverviewTabProps {
 
 export const OverviewTab: React.FC<OverviewTabProps> = ({ onTabChange }) => {
   const { student, updateStudent } = useUserData()
+
+  // Early return if student is null
+  if (!student) {
+    return (
+      <div className="space-y-4 sm:space-y-6">
+        <Card>
+          <CardContent className="p-4 sm:p-6">
+            <div className="text-center">
+              <h2 className="text-lg font-semibold text-gray-900 mb-2">Student data not found</h2>
+              <p className="text-gray-600">Please contact support if this issue persists.</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -136,8 +152,12 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ onTabChange }) => {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-xs sm:text-sm font-medium text-gray-600">Monthly Fee</p>
-                  <p className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">₹2,500</p>
-                  <p className="text-xs sm:text-sm text-gray-500">Next due: Feb 29</p>
+                  <p className="text-lg sm:text-xl lg:text-2xl font-bold text-gray-900">
+                    ₹{student.monthlyAmount ? student.monthlyAmount.toLocaleString() : '0'}
+                  </p>
+                  <p className="text-xs sm:text-sm text-gray-500">
+                    {student.monthlyAmount ? 'Assigned by admin' : 'Not assigned yet'}
+                  </p>
                 </div>
                 <DollarSign className="w-6 h-6 sm:w-8 sm:h-8 text-yellow-500" />
               </div>

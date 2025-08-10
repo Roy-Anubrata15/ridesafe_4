@@ -1,14 +1,15 @@
 
 import { Routes, Route } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
-import { AuthProvider } from './shared/contexts/AuthContext'
-import { UserDataProvider } from './shared/contexts/UserDataContext'
+import { AuthProvider } from './contexts/AuthContext'
+import { UserDataProvider } from './contexts/UserDataContext'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import Dashboard from './pages/Dashboard'
 import VerifyEmailPage from './pages/VerifyEmailPage'
 
 import AdminDashboard from './features/admin/components/AdminDashboard'
+import DriverDashboard from './features/driver/components/DriverDashboard'
 import AccountSettings from './pages/AccountSettings'
 import ProtectedRoute from './components/ProtectedRoute'
 
@@ -28,6 +29,14 @@ function App() {
               element={
                 <ProtectedRoute requiredRoles={['admin']}>
                   <AdminDashboard />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/driver" 
+              element={
+                <ProtectedRoute requiredRoles={['driver']}>
+                  <DriverDashboard />
                 </ProtectedRoute>
               } 
             />

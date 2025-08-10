@@ -6,7 +6,7 @@ import {
   doc, 
   addDoc,
   updateDoc,
-  deleteDoc,
+
   orderBy,
   onSnapshot,
   writeBatch,
@@ -91,7 +91,6 @@ export const getEnabledSchools = async (): Promise<School[]> => {
 // Get school by ID
 export const getSchoolById = async (schoolId: string): Promise<School | null> => {
   try {
-    const schoolRef = doc(db, 'schools', schoolId)
     const schoolDoc = await getDocs(query(collection(db, 'schools'), where('__name__', '==', schoolId)))
     
     if (schoolDoc.empty) {
@@ -197,6 +196,64 @@ export const updateSchoolStudentCount = async (schoolId: string, count: number):
     return true
   } catch (error) {
     console.error('Error updating school student count:', error)
+    throw error
+  }
+}
+
+// Calculate and update real student count for a specific school
+export const calculateAndUpdateSchoolStudentCount = async (schoolId: string): Promise<number> => {
+  try {
+    // Import the function to get students by school
+    const { getStudentsBySchool } = await import('./schoolStudentsService')
+    
+    // Get all approved students for this school
+    const students = await getStudentsBySchool(schoolId)
+    const realCount = students.length
+    
+    // Update the school's totalStudents field
+    await updateSchoolStudentCount(schoolId, realCount)
+    
+    return realCount
+  } catch (error) {
+    console.error('Error calculating school student count:', error)
+    throw error
+  }
+}
+
+// Calculate and update student counts for all schools
+export const calculateAndUpdateAllSchoolStudentCounts = async (): Promise<Record<string, number>> => {
+  try {
+    // Get all schools
+    const schools = await getAllSchools()
+    const { getStudentsBySchool } = await import('./schoolStudentsService')
+    
+    const results: Record<string, number> = {}
+    
+    // Calculate count for each school
+    for (const school of schools) {
+      const students = await getStudentsBySchool(school.id)
+      const realCount = students.length
+      
+      // Update the school's totalStudents field
+      await updateSchoolStudentCount(school.id, realCount)
+      results[school.id] = realCount
+    }
+    
+    return results
+  } catch (error) {
+    console.error('Error calculating all school student counts:', error)
+    throw error
+  }
+}
+
+// Get real-time student count for a school (without updating the database)
+export const getRealTimeStudentCount = async (schoolId: string): Promise<number> => {
+  try {
+    const { getStudentsBySchool } = await import('./schoolStudentsService')
+    const students = await getStudentsBySchool(schoolId)
+    return students.length
+  } catch (error) {
+    console.error('Error getting real-time student count:', error)
     throw error
   }
 }

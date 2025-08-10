@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
-import { useAuth } from '../shared/contexts/AuthContext'
+import { useAuth } from '../contexts/AuthContext'
 import { useNavigate } from 'react-router-dom'
-import { Shield } from 'lucide-react'
+import { Shield, Car } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 import { getUserDocumentsByEmail } from '../shared/services/authService'
@@ -157,6 +157,15 @@ const Dashboard = () => {
                            <p className="text-sm text-orange-700">
                              <strong>License:</strong> {currentRole.licenseNumber || 'Not provided'}
                            </p>
+                         </div>
+                         <div className="mt-4">
+                           <button
+                             onClick={() => navigate('/driver')}
+                             className="w-full sm:w-auto flex items-center justify-center space-x-2 px-4 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors text-sm font-medium"
+                           >
+                             <Car className="w-4 h-4" />
+                             <span>Access Driver Panel</span>
+                           </button>
                          </div>
                        </div>
                      </div>

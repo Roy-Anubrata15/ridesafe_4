@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { User, Shield, Car, ChevronDown } from 'lucide-react'
 
 import { getUserDocumentsByEmail } from '../shared/services/authService'
-import { useAuth } from '../shared/contexts/AuthContext'
+import { useAuth } from '../contexts/AuthContext'
 import toast from 'react-hot-toast'
 
 interface UserData {

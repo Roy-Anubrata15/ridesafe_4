@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { FileText, Plus, X, Clock, CheckCircle, XCircle } from 'lucide-react'
-import { useUserData } from '../../../../shared/contexts/UserDataContext'
-import { useAuth } from '../../../../shared/contexts/AuthContext'
+import { useUserData } from '../../../../contexts/UserDataContext'
+import { useAuth } from '../../../../contexts/AuthContext'
 import { submitChangeRequest, getChangeRequests } from '../../../../features/admin/services/admissionService'
 import { ChangeRequest } from '../../../../features/admin/types/admin'
 import { Button, Card, CardHeader, CardTitle, CardContent, Input } from '../../../../shared/components/ui'
@@ -20,16 +20,15 @@ export const ChangeRequestTab: React.FC = () => {
   const [loading, setLoading] = useState(true)
 
   const editableFields = [
-    { key: 'Student Name', value: student.name, currentValue: student.name },
-    { key: 'Class', value: student.class, currentValue: student.class },
-    { key: 'School', value: student.school, currentValue: student.school },
-    { key: 'Pickup Location', value: student.pickupLocation, currentValue: student.pickupLocation },
-    { key: 'Drop Location', value: student.dropLocation, currentValue: student.dropLocation },
-    { key: 'Guardian Name', value: student.guardianName, currentValue: student.guardianName },
-    { key: 'Guardian Phone', value: student.guardianPhone, currentValue: student.guardianPhone },
-    { key: 'Guardian Email', value: student.guardianEmail, currentValue: student.guardianEmail },
-    { key: 'Alternate Phone', value: student.alternatePhone, currentValue: student.alternatePhone },
-    { key: 'Emergency Contact', value: student.emergencyContact || '', currentValue: student.emergencyContact || '' }
+    { key: 'Student Name', value: student?.name || '', currentValue: student?.name || '' },
+    { key: 'Class', value: student?.class || '', currentValue: student?.class || '' },
+    { key: 'School', value: student?.school || '', currentValue: student?.school || '' },
+    { key: 'Pickup Location', value: student?.pickupLocation || '', currentValue: student?.pickupLocation || '' },
+    { key: 'Drop Location', value: student?.dropLocation || '', currentValue: student?.dropLocation || '' },
+    { key: 'Guardian Name', value: student?.guardianName || '', currentValue: student?.guardianName || '' },
+    { key: 'Guardian Phone', value: student?.guardianPhone || '', currentValue: student?.guardianPhone || '' },
+    { key: 'Guardian Email', value: student?.guardianEmail || '', currentValue: student?.guardianEmail || '' },
+    { key: 'Alternate Phone', value: student?.alternatePhone || '', currentValue: student?.alternatePhone || '' }
   ]
 
   // Load change requests on component mount

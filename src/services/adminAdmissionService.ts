@@ -9,7 +9,8 @@ import {
   serverTimestamp, 
   orderBy,
   onSnapshot,
-  writeBatch
+  writeBatch,
+  limit
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { AdmissionForm, ChangeRequest, AdminStats } from '../types/admin'
@@ -49,11 +50,47 @@ export const getAdmissionFormsByStatus = async (status: 'pending' | 'approved' |
   }
 }
 
-export const submitAdmissionForm = async (formData: Omit<AdmissionForm, 'id' | 'submittedAt' | 'status'>): Promise<string> => {
+// Generate application number
+const generateApplicationNumber = async (): Promise<string> => {
   try {
+    // Get the latest application number
+    const admissionFormsRef = collection(db, 'admissionForms')
+    const latestQuery = query(
+      admissionFormsRef,
+      orderBy('applicationNumber', 'desc'),
+      limit(1)
+    )
+    
+    const latestDocs = await getDocs(latestQuery)
+    
+    if (latestDocs.empty) {
+      // First application
+      return 'APP-001'
+    }
+    
+    const latestNumber = latestDocs.docs[0].data().applicationNumber
+    const currentNumber = parseInt(latestNumber.split('-')[1])
+    const nextNumber = currentNumber + 1
+    
+    // Format with leading zeros (e.g., APP-001, APP-002, etc.)
+    return `APP-${nextNumber.toString().padStart(3, '0')}`
+  } catch (error) {
+    console.error('Error generating application number:', error)
+    // Fallback: use timestamp-based number
+    const timestamp = Date.now()
+    return `APP-${timestamp.toString().slice(-6)}`
+  }
+}
+
+export const submitAdmissionForm = async (formData: Omit<AdmissionForm, 'id' | 'submittedAt' | 'status' | 'applicationNumber'>): Promise<string> => {
+  try {
+    // Generate application number
+    const applicationNumber = await generateApplicationNumber()
+    
     const admissionFormsRef = collection(db, 'admissionForms')
     const docRef = await addDoc(admissionFormsRef, {
       ...formData,
+      applicationNumber,
       status: 'pending',
       submittedAt: serverTimestamp()
     })
@@ -97,6 +134,7 @@ export const approveAdmissionForm = async (
         batch.update(userRef, {
           admissionStatus: 'approved',
           monthlyAmount,
+          applicationNumber: formData.applicationNumber,
           studentName: formData.studentName,
           studentClass: formData.studentClass,
           schoolName: formData.schoolName,
@@ -150,7 +188,8 @@ export const rejectAdmissionForm = async (
       if (!userDocs.empty) {
         const userRef = userDocs.docs[0].ref
         batch.update(userRef, {
-          admissionStatus: 'rejected'
+          admissionStatus: 'rejected',
+          applicationNumber: formData.applicationNumber
         })
       }
     }

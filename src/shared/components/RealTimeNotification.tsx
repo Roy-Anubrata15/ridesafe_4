@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { X, CheckCircle, AlertCircle, Info } from 'lucide-react'
-import { useAuth } from '../contexts/AuthContext'
+import { useAuth } from '../../contexts/AuthContext'
 import { subscribeToUserRealTimeUpdates, RealTimeSyncCallbacks } from '../services/realTimeSyncService'
 
 interface Notification {
@@ -11,10 +11,30 @@ interface Notification {
   timestamp: Date
 }
 
-export const RealTimeNotification: React.FC = () => {
-  const { currentUser } = useAuth()
+// Wrapper component to ensure auth context is available
+const RealTimeNotificationWrapper: React.FC = () => {
+  try {
+    const auth = useAuth()
+    if (!auth || !auth.currentUser) {
+      return null
+    }
+    return <RealTimeNotification />
+  } catch (error) {
+    // If useAuth fails, return null
+    return null
+  }
+}
+
+const RealTimeNotification: React.FC = () => {
+  const auth = useAuth()
+  const currentUser = auth?.currentUser
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [isVisible, setIsVisible] = useState(false)
+
+  // Early return if auth is not available
+  if (!auth || !currentUser) {
+    return null
+  }
 
   useEffect(() => {
     if (!currentUser?.email) return
@@ -131,4 +151,6 @@ export const RealTimeNotification: React.FC = () => {
       ))}
     </div>
   )
-} 
+}
+
+export { RealTimeNotificationWrapper as RealTimeNotification } 

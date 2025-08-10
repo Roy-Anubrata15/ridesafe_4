@@ -10,9 +10,10 @@ import {
   Eye, 
   MessageSquare,
   LogOut,
-  Building2
+  Building2,
+  MapPin
 } from 'lucide-react'
-import { useAuth } from '../../../shared/contexts/AuthContext'
+import { useAuth } from '../../../contexts/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import { getUserDataByEmail } from '../../../shared/services/userDataService'
 import { getAllAdminCodes, addAdminCode, deactivateAdminCode, deleteAdminCode, initializeAdminCodes } from '../services/adminService'
@@ -35,6 +36,7 @@ import { AdmissionForm, ChangeRequest, AdminStats, School } from '../types/admin
 import { Button, Card, CardHeader, CardTitle, CardContent, Modal, Input } from '../../../shared/components/ui'
 import { SchoolManagement } from './SchoolManagement'
 import { SchoolStudentsManagement } from './SchoolStudentsManagement'
+import MapManagement from './MapManagement'
 import toast from 'react-hot-toast'
 
 const AdminDashboard = () => {
@@ -70,6 +72,10 @@ const AdminDashboard = () => {
   const [monthlyAmount, setMonthlyAmount] = useState('')
   const [adminResponse, setAdminResponse] = useState('')
   const [rejectionReason, setRejectionReason] = useState('')
+  const [showUpdateFeeModal, setShowUpdateFeeModal] = useState(false)
+  const [selectedStudentForFeeUpdate, setSelectedStudentForFeeUpdate] = useState<any>(null)
+  const [newMonthlyFee, setNewMonthlyFee] = useState('')
+  const [feeUpdateReason, setFeeUpdateReason] = useState('')
 
   // Check if user is admin
   useEffect(() => {
@@ -161,7 +167,9 @@ const AdminDashboard = () => {
       pendingChangeRequests: requests.filter(r => r.status === 'pending').length,
       totalRevenue: forms
         .filter(f => f.status === 'approved' && f.monthlyAmount)
-        .reduce((sum, form) => sum + (form.monthlyAmount || 0), 0)
+        .reduce((sum, form) => sum + (form.monthlyAmount || 0), 0),
+      totalSchools: 0, // TODO: Implement schools count
+      totalDrivers: 0  // TODO: Implement drivers count
     })
   }
 
@@ -242,7 +250,7 @@ const AdminDashboard = () => {
       )
       
       if (success) {
-        toast.success('Admission form approved successfully!')
+        toast.success(`Admission form ${selectedForm.applicationNumber} approved successfully!`)
         setShowFormModal(false)
         setSelectedForm(null)
         setMonthlyAmount('')
@@ -271,7 +279,7 @@ const AdminDashboard = () => {
       )
       
       if (success) {
-        toast.success('Admission form rejected')
+        toast.success(`Admission form ${selectedForm.applicationNumber} rejected`)
         setShowFormModal(false)
         setSelectedForm(null)
         setRejectionReason('')
@@ -340,6 +348,49 @@ const AdminDashboard = () => {
     } catch (error) {
       console.error('Error rejecting change request:', error)
       toast.error(`Failed to reject change request: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    }
+  }
+
+  const handleUpdateMonthlyFee = async () => {
+    if (!selectedStudentForFeeUpdate || !newMonthlyFee.trim()) {
+      toast.error('Please enter a new monthly fee amount')
+      return
+    }
+
+    const amount = parseFloat(newMonthlyFee)
+    if (isNaN(amount) || amount <= 0) {
+      toast.error('Please enter a valid monthly fee amount')
+      return
+    }
+
+    try {
+      // Update the user's monthly fee in Firebase
+      const { updateUserData } = await import('../../../shared/services/userDataService')
+      await updateUserData(selectedStudentForFeeUpdate.uid, {
+        monthlyAmount: amount,
+        updatedAt: new Date()
+      })
+
+      // Create a sync event for real-time updates
+      const { updateUserDataWithSync } = await import('../../../shared/services/realTimeSyncService')
+      await updateUserDataWithSync(
+        selectedStudentForFeeUpdate.email,
+        {
+          monthlyAmount: amount,
+          feeUpdateReason: feeUpdateReason || 'Monthly fee updated by admin',
+          updatedBy: currentUser?.email || 'admin@ridesafe.com'
+        }
+      )
+
+      toast.success(`Monthly fee updated to ₹${amount.toLocaleString()} for ${selectedStudentForFeeUpdate.studentName}`)
+      setShowUpdateFeeModal(false)
+      setSelectedStudentForFeeUpdate(null)
+      setNewMonthlyFee('')
+      setFeeUpdateReason('')
+      loadAllData()
+    } catch (error) {
+      console.error('Error updating monthly fee:', error)
+      toast.error(`Failed to update monthly fee: ${error instanceof Error ? error.message : 'Unknown error'}`)
     }
   }
 
@@ -470,6 +521,7 @@ const AdminDashboard = () => {
               { id: 'change-requests', label: `Requests (${adminStats.pendingChangeRequests})` },
               { id: 'schools', label: 'Schools' },
               { id: 'school-students', label: 'School Students' },
+              { id: 'map-management', label: 'Map Management' },
               { id: 'admin-codes', label: 'Admin Codes' }
             ].map((tab) => (
               <button
@@ -523,10 +575,26 @@ const AdminDashboard = () => {
                   <Button
                     variant="outline"
                     fullWidth
+                    onClick={() => setActiveTab('map-management')}
+                    icon={<MapPin className="w-4 h-4" />}
+                  >
+                    Map Management
+                  </Button>
+                  <Button
+                    variant="outline"
+                    fullWidth
                     onClick={() => setActiveTab('admin-codes')}
                     icon={<Settings className="w-4 h-4" />}
                   >
                     Admin Codes
+                  </Button>
+                  <Button
+                    variant="outline"
+                    fullWidth
+                    onClick={() => setActiveTab('student-management')}
+                    icon={<Users className="w-4 h-4" />}
+                  >
+                    Student Management
                   </Button>
                 </CardContent>
               </Card>
@@ -544,7 +612,11 @@ const AdminDashboard = () => {
           )}
 
           {activeTab === 'school-students' && (
-            <SchoolStudentsManagement selectedSchool={selectedSchool} />
+            <SchoolStudentsManagement selectedSchool={selectedSchool || undefined} />
+          )}
+
+          {activeTab === 'map-management' && (
+            <MapManagement />
           )}
 
           {activeTab === 'admissions' && (
@@ -567,7 +639,12 @@ const AdminDashboard = () => {
                       <Card key={form.id} variant="outlined" className="p-4">
                         <div className="flex justify-between items-start">
                           <div className="space-y-2">
-                            <h3 className="font-medium">{form.studentName}</h3>
+                            <div className="flex items-center space-x-2">
+                              <h3 className="font-medium">{form.studentName}</h3>
+                              <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full font-mono">
+                                {form.applicationNumber || 'N/A'}
+                              </span>
+                            </div>
                             <p className="text-sm text-gray-600">{form.schoolName}</p>
                             <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
                               form.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
@@ -631,6 +708,41 @@ const AdminDashboard = () => {
                         </div>
                       </Card>
                     ))
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {activeTab === 'student-management' && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Student Management</CardTitle>
+                <p className="text-sm text-gray-600">Manage existing students and their monthly fees</p>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {loading ? (
+                    <div className="flex justify-center py-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-gray-500">
+                      <Users className="w-16 h-16 mx-auto mb-4 text-gray-400" />
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">Student Management</h3>
+                      <p className="text-gray-600 mb-4">
+                        View and manage all approved students, update monthly fees, and track payments.
+                      </p>
+                      <Button
+                        onClick={() => {
+                          // This would load all approved students
+                          toast.info('Student management feature coming soon!')
+                        }}
+                        icon={<Users className="w-4 h-4" />}
+                      >
+                        View All Students
+                      </Button>
+                    </div>
                   )}
                 </div>
               </CardContent>
@@ -731,11 +843,29 @@ const AdminDashboard = () => {
       <Modal
         isOpen={showFormModal}
         onClose={() => setShowFormModal(false)}
-        title="Admission Form Details"
+        title={`Admission Form Details - ${selectedForm?.applicationNumber || 'N/A'}`}
         size="lg"
       >
         {selectedForm && (
           <div className="space-y-6">
+            {/* Application Number */}
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="text-sm font-medium text-blue-900">Application Number</h4>
+                  <p className="text-lg font-mono font-bold text-blue-800">{selectedForm.applicationNumber || 'N/A'}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-blue-600">Submitted on</p>
+                  <p className="text-sm font-medium text-blue-800">
+                    {selectedForm.submittedAt instanceof Date 
+                      ? selectedForm.submittedAt.toLocaleDateString() 
+                      : new Date(selectedForm.submittedAt).toLocaleDateString()}
+                  </p>
+                </div>
+              </div>
+            </div>
+
             {/* Student Information */}
             <div>
               <h3 className="text-lg font-medium text-gray-900 mb-3">Student Information</h3>
@@ -909,6 +1039,29 @@ const AdminDashboard = () => {
                     </div>
                   )}
                 </div>
+                
+                {/* Update Monthly Fee Button for Approved Students */}
+                {selectedForm.status === 'approved' && (
+                  <div className="border-t pt-4">
+                    <Button
+                      variant="outline"
+                      fullWidth
+                      onClick={() => {
+                        setSelectedStudentForFeeUpdate({
+                          uid: selectedForm.id,
+                          email: selectedForm.userEmail,
+                          studentName: selectedForm.studentName,
+                          currentFee: selectedForm.monthlyAmount || 0
+                        })
+                        setNewMonthlyFee(selectedForm.monthlyAmount?.toString() || '')
+                        setShowUpdateFeeModal(true)
+                      }}
+                      icon={<DollarSign className="w-4 h-4" />}
+                    >
+                      Update Monthly Fee
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -975,6 +1128,67 @@ const AdminDashboard = () => {
                 </div>
               </div>
             )}
+          </div>
+        )}
+      </Modal>
+
+      {/* Update Monthly Fee Modal */}
+      <Modal
+        isOpen={showUpdateFeeModal}
+        onClose={() => setShowUpdateFeeModal(false)}
+        title="Update Monthly Fee"
+        size="md"
+      >
+        {selectedStudentForFeeUpdate && (
+          <div className="space-y-4">
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <h4 className="text-sm font-medium text-blue-900 mb-2">Student Information</h4>
+              <div className="space-y-1 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-blue-700">Name:</span>
+                  <span className="text-blue-900 font-medium">{selectedStudentForFeeUpdate.studentName}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-blue-700">Email:</span>
+                  <span className="text-blue-900">{selectedStudentForFeeUpdate.email}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-blue-700">Current Fee:</span>
+                  <span className="text-blue-900 font-medium">₹{selectedStudentForFeeUpdate.currentFee.toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+
+            <Input
+              label="New Monthly Fee (₹)"
+              type="number"
+              value={newMonthlyFee}
+              onChange={(e) => setNewMonthlyFee(e.target.value)}
+              placeholder="Enter new monthly fee amount"
+            />
+
+            <Input
+              label="Reason for Update (Optional)"
+              value={feeUpdateReason}
+              onChange={(e) => setFeeUpdateReason(e.target.value)}
+              placeholder="e.g., Distance adjustment, service upgrade, etc."
+            />
+
+            <div className="flex space-x-2">
+              <Button
+                variant="outline"
+                onClick={() => setShowUpdateFeeModal(false)}
+                fullWidth
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleUpdateMonthlyFee}
+                fullWidth
+              >
+                Update Fee
+              </Button>
+            </div>
           </div>
         )}
       </Modal>

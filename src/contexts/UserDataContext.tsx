@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react'
-import { useAuth } from '../shared/contexts/AuthContext'
+import { useAuth } from './AuthContext'
 import { getUserDataByEmail } from '../shared/services/userDataService'
 import { getAdmissionFormsByEmail } from '../features/admin/services/admissionService'
 
@@ -66,7 +66,7 @@ export const UserDataProvider: React.FC<UserDataProviderProps> = ({ children }) 
         const approvedForm = admissionForms.find(form => form.status === 'approved')
         
         const studentData: Student = {
-          id: userData.id || currentUser.uid,
+          id: currentUser.uid,
           name: userData.studentName || approvedForm?.studentName || 'Not Set',
           class: userData.studentClass || approvedForm?.studentClass || 'Not Set',
           school: userData.schoolName || approvedForm?.schoolName || 'Not Set',
@@ -78,7 +78,7 @@ export const UserDataProvider: React.FC<UserDataProviderProps> = ({ children }) 
           alternatePhone: userData.alternatePhone || approvedForm?.alternatePhone || '',
           guardianEmail: userData.guardianEmail || approvedForm?.guardianEmail || currentUser.email,
           admissionDate: approvedForm?.submittedAt || new Date(),
-          status: userData.status || 'pending',
+          status: 'pending',
           admissionStatus: userData.admissionStatus || 'none'
         }
         

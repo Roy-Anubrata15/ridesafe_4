@@ -4,7 +4,7 @@ import {
   where, 
   getDocs, 
   doc, 
-  updateDoc, 
+ 
   orderBy,
   onSnapshot,
   writeBatch,
@@ -108,12 +108,32 @@ export const getStudentsBySchool = async (schoolId: string): Promise<SchoolStude
 }
 
 // Update student details (updates both admission form and user data)
+// Helper function to update school student count when admission status changes
+const updateSchoolStudentCountOnStatusChange = async (schoolId: string): Promise<void> => {
+  try {
+    const { calculateAndUpdateSchoolStudentCount } = await import('./schoolService')
+    await calculateAndUpdateSchoolStudentCount(schoolId)
+  } catch (error) {
+    console.error('Error updating school student count on status change:', error)
+  }
+}
+
 export const updateStudentDetails = async (
   studentId: string, 
   updates: Partial<SchoolStudent>
 ): Promise<boolean> => {
   try {
     const batch = writeBatch(db)
+    
+    // Get the current form data to check if schoolId is changing
+    const formDoc = await getDocs(query(collection(db, 'admissionForms'), where('__name__', '==', studentId)))
+    if (formDoc.empty) {
+      throw new Error('Admission form not found')
+    }
+    
+    const currentFormData = formDoc.docs[0].data()
+    const currentSchoolId = currentFormData.schoolId
+    const newSchoolId = updates.schoolId
     
     // Update admission form
     const formRef = doc(db, 'admissionForms', studentId)
@@ -122,25 +142,33 @@ export const updateStudentDetails = async (
       updatedAt: serverTimestamp()
     })
     
-    // Get the form data to update user profile
-    const formDoc = await getDocs(query(collection(db, 'admissionForms'), where('__name__', '==', studentId)))
-    if (!formDoc.empty) {
-      const formData = formDoc.docs[0].data()
-      
-      // Update user's data
-      const userQuery = query(collection(db, 'users'), where('email', '==', formData.userEmail))
-      const userDocs = await getDocs(userQuery)
-      
-      if (!userDocs.empty) {
-        const userRef = userDocs.docs[0].ref
-        batch.update(userRef, {
-          ...updates,
-          updatedAt: serverTimestamp()
-        })
-      }
+    // Update user's data
+    const userQuery = query(collection(db, 'users'), where('email', '==', currentFormData.userEmail))
+    const userDocs = await getDocs(userQuery)
+    
+    if (!userDocs.empty) {
+      const userRef = userDocs.docs[0].ref
+      batch.update(userRef, {
+        ...updates,
+        updatedAt: serverTimestamp()
+      })
     }
     
     await batch.commit()
+    
+    // Update school student counts if school changed or status changed
+    if (newSchoolId && newSchoolId !== currentSchoolId) {
+      // Update count for old school
+      if (currentSchoolId) {
+        await updateSchoolStudentCountOnStatusChange(currentSchoolId)
+      }
+      // Update count for new school
+      await updateSchoolStudentCountOnStatusChange(newSchoolId)
+    } else if (currentSchoolId) {
+      // Update count for current school if other details changed
+      await updateSchoolStudentCountOnStatusChange(currentSchoolId)
+    }
+    
     return true
   } catch (error) {
     console.error('Error updating student details:', error)
@@ -232,12 +260,11 @@ export const getSchoolsFromStudents = async (): Promise<School[]> => {
           id: student.schoolId,
           name: student.schoolName,
           address: '',
-          contactNumber: '',
+                    phoneNumber: '',
           email: '',
-          principalName: '',
-          description: '',
+          alternateEmail: '',
+          serviceEstablished: '',
           photos: [],
-          establishedYear: 0,
           totalStudents: 0,
           isActive: true,
           createdAt: new Date(),
